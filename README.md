@@ -112,11 +112,13 @@ The extraction pipeline processes companies listed on the Egyptian Exchange acro
 
 ## How to Run
 
-1. Install Python 3.10+ and the dependencies: `pip install -r requirements.txt`, then `playwright install chromium` (the extractor app drives a real browser through Playwright; the warehouse loader script uses requests and pandas).
-2. Install the Microsoft ODBC Driver 17 for SQL Server, restore the SQL Server database, and set your own server name in `stock_analysis_scraper.py`.
-3. Run the SSIS package to load the data into Bronze and refine it through Silver to the Golden reporting layer.
-4. Start the self-service extractor app (`run_app.bat`, or `streamlit run app_egx_csv.py`).
-5. Open `Financial Reporting.pbix` in Power BI Desktop and refresh the model against your SQL Server instance.
+1. Clone the repository and install the dependencies: `pip install -r requirements.txt`, then `playwright install chromium`.
+2. **Self-service extraction app (no database needed):** `streamlit run app_egx_csv.py`. Enter one or more EGX tickers, pick the period and download a CSV per company.
+3. **Warehouse loader:** install SQL Server and the Microsoft ODBC Driver 17 for SQL Server, create an empty database named `EGX_Data`, and set your own server name in `stock_analysis_scraper.py` (replace `YOUR_SERVER_NAME`; it connects with Windows authentication).
+4. Run `python stock_analysis_scraper.py` and enter the period (`yearly`, `quarterly` or `trailing`). It downloads the three statements for each company in its list and appends the long-format rows to the `Staging_Financials` table. Rows are appended, so run each period once.
+5. Open `SQL Query.sql` in SQL Server Management Studio and run it to create the reporting views: `Fact_Financials`, `DimAccount`, `DimCompany`, `DimStatement` and `DimCalendar`.
+
+**Not included in this repository:** the Power BI report (.pbix) and the SSIS project; available on request.
 
 ## Recognition
 
