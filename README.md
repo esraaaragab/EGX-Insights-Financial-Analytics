@@ -2,7 +2,7 @@
 
 An end-to-end data platform that turns the public financial disclosures of companies listed on the Egyptian Exchange (EGX) into standardized, analysis-ready data and interactive Power BI dashboards — built for investors, analysts and students of the Egyptian capital market.
 
-**Digilians (Digital Pioneers Initiative, MCIT) — Capstone Project, Professional Data Analysis Track. Built by Team FinScope. Defended September 2026.**
+**Digilians (Digital Pioneers Initiative, MCIT) — Capstone Project, Professional Data Analysis Track. Defended September 2026.**
 
 ## The Problem
 
@@ -19,13 +19,13 @@ The result: analysts rebuild the same spreadsheets from the same disclosures qua
 - Automatically retrieves the Income Statement, Balance Sheet and Cash Flow Statement (yearly, quarterly and trailing-twelve-months) for any covered EGX ticker.
 - Reshapes the wide statement tables into one canonical long format — one row per company, account and period — with a maintained dictionary that maps every source label to a canonical account code.
 - Loads the data into a SQL Server warehouse built on a three-layer medallion architecture (Bronze → Silver → Golden) ending in a Kimball-style star schema.
-- Delivers the standardized data two ways: a self-service extraction app that produces a CSV per company (Tier 1), and a five-page Power BI analytical application driven by a governed DAX semantic model (Tier 2).
+- Delivers the standardized data two ways: a self-service extraction app that produces multi-worksheet Excel workbooks (Tier 1), and a five-page Power BI analytical application driven by a governed DAX semantic model (Tier 2).
 
 ## Architecture
 
 ```
 Raw disclosures → Python extraction (Playwright + pandas) → SSIS load → SQL Server (Bronze → Silver → Golden, star schema) → Power BI (5 pages)
-                                                                         ↘ Self-service extraction app (Streamlit, CSV output)
+                                                                         ↘ Self-service Excel delivery app (Streamlit)
 ```
 
 ![End-to-end data pipeline](architecture-pipeline.png)
@@ -79,24 +79,40 @@ All ratios are computed in the DAX measure layer from the golden layer. Flows (i
 
 Python (Playwright, pandas, Streamlit) · SSIS · T-SQL · SQL Server · Power Query · Power BI · DAX · Git
 
+## My Role — Esraa Ragab Ashour, Team Lead (ETL & Data Engineering)
+
+- Web scraping and the extraction engine
+- Application development: the self-service extractor app
+- ETL orchestration in SSIS, the data extraction layer and the Bronze landing zone
+- Dashboard development
+- Presented the first three dashboards in the final defense
+
+## Team
+
+Team:
+
+- Esraa Ragab Ashour
+- Rana Saied Khozimy
+- Sarah Magdy Tawfik
+- Fatma Khalid Bahget
+- Alaa Elsayed Elsharkawy
+
 ## Coverage
 
 The extraction pipeline processes companies listed on the Egyptian Exchange across a six-year window (FY2021-2026), with yearly, quarterly and trailing-twelve-month periods. Banking-sector tickers are out of scope.
 
 ## How to Run
 
-The extraction app, SQL scripts, SSIS packages and the Power BI report are being added to this repository. Once uploaded: install the Python requirements and launch the Streamlit extractor app to pull statements as CSV; restore the SQL Server database and run the SSIS packages to load the warehouse; then open the .pbix file in Power BI Desktop to explore the five dashboards.
-
-## Team
-
-Team FinScope:
-
-- **Esraa Ragab Ashour** — Team Lead, ETL & Data Engineering
-- **Rana Saied Khozimy** — Data Analysis & BI Development
-- **Fatma Khalid Bahget** — Data Architecture & Visual Identity
-- **Sarah Magdy Tawfik** — Data Engineering & Dimensional Modelling
-- **Alaa Elsayed Elsharkawy** — Data Preparation & Analytics Development
+1. Install Python 3.10+ and the dependencies: `pip install -r requirements.txt`, then `playwright install chromium` (the scraper drives a real browser through Playwright).
+2. Install the Microsoft ODBC Driver 17 for SQL Server, restore the SQL Server database, and set your own server name in `stock_analysis_scraper.py`.
+3. Run the SSIS packages to load the Bronze → Silver → Golden layers.
+4. Start the self-service extractor app (`run_app.bat`, or `streamlit run app_egx_csv.py`).
+5. Open `Financial Reporting.pbix` in Power BI Desktop and refresh the model against your SQL Server instance.
 
 ## Recognition
 
 Selected among the top Digilians teams to present the project to senior Egyptian Armed Forces leadership.
+
+## License
+
+© 2026 Esraa Ragab Ashour and the project team. Released under the MIT License.
