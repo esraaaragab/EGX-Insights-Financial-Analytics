@@ -39,6 +39,8 @@ Six stages, each isolating a different kind of change:
 5. **Data Warehousing:** Bronze (landing tables loaded by SSIS), Silver (the incremental Bronze to Silver step, an Execute SQL Task) and Golden (the star-schema reporting layer: Fact_Financials, DimAccount, DimCompany, DimStatement, DimCalendar).
 6. **BI & Analytics:** a Power BI semantic model on the Golden layer, a DAX measure layer, financial KPIs and ratios, and five analytical pages.
 
+![SSIS package: Foreach Loop over source files, then the incremental Bronze to Silver step](ssis-package-control-flow.png)
+
 The layered Bronze, Silver and Golden design is also shown in the earlier diagram:
 
 ![Medallion architecture](architecture-medallion.png)
