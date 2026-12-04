@@ -1,8 +1,8 @@
 # EGX Insight — Financial Analytics & BI Platform for EGX-Listed Companies
 
-An end-to-end data platform that turns the public financial disclosures of companies listed on the Egyptian Exchange (EGX) into standardized, analysis-ready data and interactive Power BI dashboards — built for investors, analysts and students of the Egyptian capital market.
+An end-to-end data platform that turns the public financial statements of companies listed on the Egyptian Exchange (EGX) into standardized, analysis-ready data and interactive Power BI dashboards — built for investors, analysts and students of the Egyptian capital market.
 
-**Digilians (Digital Pioneers Initiative, MCIT) — Capstone Project, Professional Data Analysis Track. Defended September 2026.**
+**Digilians (Digital Pioneers Initiative, MCIT) — Capstone Project, Professional Data Analysis Track. 2026.**
 
 ## The Problem
 
@@ -12,28 +12,36 @@ Financial statements of EGX-listed companies are public, but they are not analys
 - **Wide layouts** — periods are presented as columns, so every new quarter changes the shape of the data.
 - **Scale and label drift** — thousands vs. millions, mixed presentation currencies, and inconsistent account names across companies.
 
-The result: analysts rebuild the same spreadsheets from the same disclosures quarter after quarter. Preparing a six-year, multi-statement analysis of one company takes an estimated **8 to 12 manual hours**. This platform does it in **under 3 minutes**.
+The result: analysts rebuild the same spreadsheets from the same disclosures quarter after quarter. The team estimates that preparing a six-year, multi-statement analysis of one company by hand takes **8 to 12 hours**. This pipeline is designed to cut that to a few minutes.
 
 ## What It Does
 
-- Automatically retrieves the Income Statement, Balance Sheet and Cash Flow Statement (yearly, quarterly and trailing-twelve-months) for any covered EGX ticker.
-- Reshapes the wide statement tables into one canonical long format — one row per company, account and period — with a maintained dictionary that maps every source label to a canonical account code.
-- Loads the data into a SQL Server warehouse built on a three-layer medallion architecture (Bronze → Silver → Golden) ending in a Kimball-style star schema.
-- Delivers the standardized data two ways: a self-service extraction app that produces multi-worksheet Excel workbooks (Tier 1), and a five-page Power BI analytical application driven by a governed DAX semantic model (Tier 2).
+- Automatically retrieves the Income Statement, Balance Sheet and Cash Flow Statement (yearly, quarterly and trailing-twelve-months) for any EGX ticker, sourced from stockanalysis.com.
+- Reshapes the wide statement tables into one canonical long format — one row per company, account and period — with an account dimension (chart of accounts) used for reporting.
+- Delivers the standardized data in two tiers. **Tier 1 (Delivery, Basic)**: a standardized multi-worksheet Excel workbook, delivered on a schedule, with no warehouse dependency. **Tier 2 (Loading, Premium)**: SSIS orchestration into SQL Server, organised as Bronze, Silver and Golden layers.
+- Exposes the Golden layer to Power BI as a star-schema model: one fact view plus account, company, statement and calendar dimensions, with five analytical pages built on a DAX measure layer.
+- Also offers a self-service extraction app that downloads a CSV per company.
 
 ## Architecture
 
+Six stages, each isolating a different kind of change:
+
 ```
-Raw disclosures → Python extraction (Playwright + pandas) → SSIS load → SQL Server (Bronze → Silver → Golden, star schema) → Power BI (5 pages)
-                                                                         ↘ Self-service Excel delivery app (Streamlit)
+01 Data Extraction → 02 Data Transformation → 03 Tier 1 Delivery (Basic) → 04 Tier 2 Loading (Premium) → 05 Data Warehousing (Bronze → Silver → Golden) → 06 BI & Analytics (Power BI, 5 pages)
 ```
 
 ![End-to-end data pipeline](architecture-pipeline.png)
-![Medallion architecture](architecture-medallion.png)
 
-- **Bronze:** raw, immutable landing — append-only, batch ID on every row
-- **Silver:** cleaning, validation, deduplication, type coercion, scale normalization, canonical account mapping
-- **Golden:** reporting model — Kimball star schema, conformed dimensions, consumed directly by Power BI
+1. **Data Extraction:** Python extraction of the Income Statement, Balance Sheet and Cash Flow (yearly, quarterly, TTM) from stockanalysis.com, using requests and pandas in the warehouse loader and Playwright in the self-service app.
+2. **Data Transformation:** wide-to-long reshaping in pandas, table merge and cleaning, a canonical schema and account mapping to canonical codes.
+3. **Tier 1 Delivery (Basic):** standardized data output as a multi-worksheet Excel workbook, delivered on a schedule, with no warehouse dependency.
+4. **Tier 2 Loading (Premium):** SSIS Foreach Loop orchestration loading into SQL Server; a Check File Loaded step and a Mark File As Loaded step keep loads incremental.
+5. **Data Warehousing:** Bronze (landing tables loaded by SSIS), Silver (the incremental Bronze to Silver step, an Execute SQL Task) and Golden (the star-schema reporting layer: Fact_Financials, DimAccount, DimCompany, DimStatement, DimCalendar).
+6. **BI & Analytics:** a Power BI semantic model on the Golden layer, a DAX measure layer, financial KPIs and ratios, and five analytical pages.
+
+The layered Bronze, Silver and Golden design is also shown in the earlier diagram:
+
+![Medallion architecture](architecture-medallion.png)
 
 ## Dashboards — Five Analytical Pages, One Question Each
 
@@ -57,27 +65,26 @@ A Streamlit app that gives any user direct access to the standardized pipeline: 
 
 ## KPI Definitions
 
-All ratios are computed in the DAX measure layer from the golden layer. Flows (income statement, cash flow) and stocks (balance sheet) are handled separately so quarterly balances are never summed by mistake.
+The Power BI report tracks the following KPIs (values shown for pilot company JUFO, FY2026 year to date, as on the dashboards):
 
-- **EBITDA Margin** = EBITDA / Revenue
-- **ROE** = Net Income / Average Shareholders' Equity, with a **DuPont decomposition** (Net Profit Margin × Asset Turnover × Equity Multiplier) reconciled against the direct ROE
-- **Free Cash Flow** = Operating Cash Flow − Capital Expenditure
+- **EBITDA Margin**: 14.97%
+- **ROE**: 31.01%
+- **Free Cash Flow**: shown on the Financial Performance Overview and Financial Position pages
+- **Interest Coverage**: 3.15
 - **Net Debt** = Total Debt − Cash & Equivalents
-- **Debt-to-Equity** = Total Debt / Total Equity
-- **Net Debt-to-EBITDA** = Net Debt / EBITDA
-- **Interest Coverage** = EBIT / Interest Expense
-- **Cash Conversion Cycle** = DSO + DIO − DPO
-- **Altman Z-Score** — five-ratio solvency composite; > 2.99 safe, 1.81–2.99 grey, < 1.81 distress
+- **Debt-to-Equity** = Total Debt / Total Equity: 1.09
+- **Net Debt-to-EBITDA** = Net Debt / EBITDA: 3.20
+- **Cash Conversion Cycle** = DSO + DIO − DPO: 170.61 days
 
-## What the Data Surfaces — Pilot Company JUFO, FY2021–2026
+## What the Data Surfaces — Pilot Company JUFO, FY2021 to FY2026 year to date
 
-- **ROE of 31.0%**, decomposed through the DuPont model to show whether returns come from margin, asset efficiency or leverage.
+- **ROE of 31.0%**, latest period (FY2026 year to date).
 - **Cash conversion cycle of ~171 days**: DIO of 225 days dominates (DSO 42, DPO 96) — inventory, not receivables, is where working capital is committed. Inventory alone (EGP 8.25bn) is roughly **37% of total assets**.
 - **Leverage check**: Debt-to-Equity 1.09, Net Debt-to-EBITDA 3.20, current ratio 1.14 against a quick ratio of 0.32 — short-term debt (EGP 6.02bn) is the largest single liability.
 
 ## Tools
 
-Python (Playwright, pandas, Streamlit) · SSIS · T-SQL · SQL Server · Power Query · Power BI · DAX · Git
+Python (pandas, requests, Streamlit, Playwright) · Excel · SSIS · T-SQL · SQL Server · Power Query · Power BI · DAX · Git
 
 ## My Role — Esraa Ragab Ashour, Team Lead (ETL & Data Engineering)
 
@@ -103,9 +110,9 @@ The extraction pipeline processes companies listed on the Egyptian Exchange acro
 
 ## How to Run
 
-1. Install Python 3.10+ and the dependencies: `pip install -r requirements.txt`, then `playwright install chromium` (the scraper drives a real browser through Playwright).
+1. Install Python 3.10+ and the dependencies: `pip install -r requirements.txt`, then `playwright install chromium` (the extractor app drives a real browser through Playwright; the warehouse loader script uses requests and pandas).
 2. Install the Microsoft ODBC Driver 17 for SQL Server, restore the SQL Server database, and set your own server name in `stock_analysis_scraper.py`.
-3. Run the SSIS packages to load the Bronze → Silver → Golden layers.
+3. Run the SSIS package to load the data into Bronze and refine it through Silver to the Golden reporting layer.
 4. Start the self-service extractor app (`run_app.bat`, or `streamlit run app_egx_csv.py`).
 5. Open `Financial Reporting.pbix` in Power BI Desktop and refresh the model against your SQL Server instance.
 
