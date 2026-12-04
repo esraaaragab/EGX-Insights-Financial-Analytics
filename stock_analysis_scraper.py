@@ -141,7 +141,7 @@ for company in companies_list:
             )
             
             melted_df['Period'] = melted_df['Period'].astype(str)
-            melted_df['Amount'] = melted_df['Amount'].astype(str).str.replace(',', '').str.replace('-', '0')
+            melted_df['Amount'] = melted_df['Amount'].astype(str).str.replace(',', '').replace('-', '0')
             melted_df['Amount'] = pd.to_numeric(melted_df['Amount'], errors='coerce')
             melted_df = melted_df.dropna(subset=['Amount'])
             
