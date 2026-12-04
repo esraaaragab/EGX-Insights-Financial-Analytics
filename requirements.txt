@@ -1,0 +1,8 @@
+streamlit>=1.30
+pandas>=2.0
+requests>=2.31
+curl_cffi>=0.6
+playwright>=1.40
+SQLAlchemy>=2.0
+pyodbc>=5.0
+lxml>=4.9
